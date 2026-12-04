@@ -8,14 +8,17 @@ describe("The MQ.Timer", function () {
 	});
 
 	it("The timer invokes a callback function after the specified time", function () {
+		// setTimeout runs on a monotonic clock and Date does not, so the measured delta can come out a
+		// millisecond or two short of the timeout. The tolerance keeps the test from flaking on that.
 		var timeout = 500,
+			tolerance = 5,
 			start = new Date();
 
 		return new Promise(function (resolve) {
 			var timer = new MQ.Timer(timeout, function () {
 				var delta = new Date() - start;
 
-				expect(timeout <= delta).toBeTruthy();
+				expect(delta).toBeGreaterThanOrEqual(timeout - tolerance);
 				resolve();
 			});
 

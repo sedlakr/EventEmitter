@@ -134,7 +134,8 @@ describe("MQ - base", function () {
 		return new Promise(function (resolve) {
 			handler = function () {
 				length = new Date().getTime() - start;
-				expect(length).toBeGreaterThan(29);
+				// notify() waits on a 30 ms timer; allow a few ms of clock skew between setTimeout and Date.
+				expect(length).toBeGreaterThanOrEqual(30 - 5);
 				emitter.unsubscribe("test", handler);
 				resolve();
 			};
