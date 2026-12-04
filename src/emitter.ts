@@ -73,10 +73,12 @@ function addEvent(
 		return;
 	}
 
+	//The listener always receives the dispatched event. `globalThis.event` must not be consulted: it is a
+	//replaceable property, so a page script assigning to it freezes it on a stale event for good.
 	handler.eventDoneRuntime =
 		handler.eventDoneRuntime ||
 		function (e: Event) {
-			handler((globalThis as { event?: Event }).event || e);
+			handler(e);
 		};
 
 	element.addEventListener(eventType, handler.eventDoneRuntime, eventOptions ?? false);

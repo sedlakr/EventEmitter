@@ -1,5 +1,18 @@
 ## Unreleased
 
+## 2.0.1
+
+### Fixed
+
+- DOM handlers registered with `subscribe(element, type, handler)` no longer receive the
+  global `window.event` in place of the event that was actually dispatched. The listener
+  wrapper preferred `window.event` over its own argument. `window.event` is a replaceable
+  property, so any script on the page that assigns to it (some browser extensions do) leaves
+  it holding a stale event forever, and from then on every handler got that event - typically
+  with `window` as its target - instead of the real one. The wrapper now passes the event it
+  was called with. `tripleclick` was affected the same way, as it is registered through the
+  same wrapper. Present since 1.0.0.
+
 ## 2.0.0
 
 Supersedes the `2.0.0-rc.1` … `2.0.0-rc.5` prereleases; this entry describes the

@@ -418,6 +418,81 @@ describe("MQ - base", function () {
 		expect(counter).toBe(2);
 	});
 
+	describe("a stale global window.event", function () {
+		// `window.event` is a [Replaceable] property: a page script that assigns to it turns it into a
+		// plain data property that never updates again. Handlers must still get the event that was dispatched.
+		let originalDescriptor;
+
+		beforeEach(function () {
+			originalDescriptor = Object.getOwnPropertyDescriptor(window, "event");
+			window.event = new Event("message");
+		});
+
+		afterEach(function () {
+			if (originalDescriptor) {
+				Object.defineProperty(window, "event", originalDescriptor);
+			} else {
+				delete window.event;
+			}
+		});
+
+		it("does not replace the dispatched event passed to a DOM handler", function () {
+			const emitter = EventEmitter.create({});
+			const dom = document.createElement("div");
+			const received = [];
+
+			emitter.subscribe(dom, "click", function (args) {
+				received.push(args[0]);
+			});
+
+			const clickEvent = new MouseEvent("click", { bubbles: true });
+
+			dom.dispatchEvent(clickEvent);
+
+			expect(received.length).toBe(1);
+			expect(received[0]).toBe(clickEvent);
+			expect(received[0].target).toBe(dom);
+		});
+
+		it("does not replace the dispatched event passed to a window handler", function () {
+			const emitter = EventEmitter.create({});
+			const received = [];
+
+			emitter.subscribe(window, "resize", function (args) {
+				received.push(args[0]);
+			});
+
+			const resizeEvent = new Event("resize");
+
+			window.dispatchEvent(resizeEvent);
+
+			expect(received.length).toBe(1);
+			expect(received[0]).toBe(resizeEvent);
+
+			emitter.unsubscribe();
+		});
+
+		it("keeps the real click event in a triple click", function () {
+			const emitter = EventEmitter.create({});
+			const dom = document.createElement("div");
+			const received = [];
+
+			emitter.subscribe(dom, "tripleclick", function (args) {
+				received.push(args[0]);
+			});
+
+			const clicks = [new MouseEvent("click"), new MouseEvent("click"), new MouseEvent("click")];
+
+			clicks.forEach(function (click) {
+				dom.dispatchEvent(click);
+			});
+
+			expect(received.length).toBe(1);
+			expect(received[0]).toBe(clicks[2]);
+			expect(received[0].target).toBe(dom);
+		});
+	});
+
 	it("bind on dom element 2 times with more contexts", function () {
 		var dom,
 			handler1,

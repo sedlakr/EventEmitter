@@ -1,4 +1,4 @@
-/*! @sedlak.r/mq@2.0.0 */
+/*! @sedlak.r/mq@2.0.1 */
 //#region src/context.ts
 /**
 * The sentinel context meaning "no context was set".
@@ -161,7 +161,7 @@ var Store$1 = class {
 		return ctxEvent(this.store, ctx, normalized).length;
 	}
 };
-Store$1.prototype.version = "2.0.0";
+Store$1.prototype.version = "2.0.1";
 //#endregion
 //#region src/timer.ts
 /**
@@ -200,7 +200,7 @@ var Timer$1 = class {
 		}
 	}
 };
-Timer$1.prototype.version = "2.0.0";
+Timer$1.prototype.version = "2.0.1";
 //#endregion
 //#region src/emitter.ts
 /**
@@ -224,7 +224,7 @@ function addEvent(element, eventType, handler, eventOptions) {
 		return;
 	}
 	handler.eventDoneRuntime = handler.eventDoneRuntime || function(e) {
-		handler(globalThis.event || e);
+		handler(e);
 	};
 	element.addEventListener(eventType, handler.eventDoneRuntime, eventOptions ?? false);
 	if (eventType === "mousewheel") addEvent(element, "DOMMouseScroll", handler.eventDoneRuntime);
@@ -600,7 +600,7 @@ var Emitter$1 = class Emitter$1 {
 		console.info("EventEmitter debug mode is set to " + (state ? "on" : "off") + " " + (simple ? "with simple mode" : ""));
 	}
 };
-Emitter$1.prototype.version = "2.0.0";
+Emitter$1.prototype.version = "2.0.1";
 //#endregion
 //#region src/shared.ts
 /**
@@ -645,8 +645,8 @@ function adoptOrPublish(version, create) {
 * single event bus. Nothing readable by application code is added to
 * `globalThis`; import `@sedlak.r/mq` instead if you want the two globals.
 */
-var runtime = adoptOrPublish("2.0.0", () => ({
-	version: "2.0.0",
+var runtime = adoptOrPublish("2.0.1", () => ({
+	version: "2.0.1",
 	Emitter: Emitter$1,
 	Store: Store$1,
 	StoreRecord: StoreRecord$1,

@@ -1,6 +1,6 @@
-/*! @sedlak.r/mq@2.0.0 */
+/*! @sedlak.r/mq@2.0.1 */
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-const require_pure = require("./chunks/pure-CZeoa8KZ.js");
+const require_pure = require("./chunks/pure-DaH5Z8sm.js");
 exports.Emitter = require_pure.Emitter;
 exports.EventEmitter = require_pure.EventEmitter;
 exports.Store = require_pure.Store;
