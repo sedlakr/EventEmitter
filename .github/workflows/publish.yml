@@ -69,3 +69,45 @@ jobs:
                   tag=latest
                   case "$version" in *-*) tag=next ;; esac
                   npm publish --access public --tag "$tag" --ignore-scripts
+
+    # Mirrors the published version on the GitHub Releases page. It is a separate job so that
+    # only this one holds `contents: write`, and it runs only after the publish has succeeded.
+    # The classic-script bundles are attached because consumers vendor them from there, plus the
+    # npm tarball with the rest of the package.
+    release:
+        needs: publish
+        runs-on: ubuntu-latest
+
+        permissions:
+            contents: write
+
+        steps:
+            - uses: actions/checkout@v5
+
+            - name: Create the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  version="${GITHUB_REF_NAME#v}"
+
+                  # Notes are the version's section of CHANGELOG.md, without its heading.
+                  awk -v v="$version" '$1 == "##" && $2 == v { found = 1; next } $1 == "##" { found = 0 } found' CHANGELOG.md > notes.md
+
+                  args=(--title "$GITHUB_REF_NAME" --verify-tag)
+                  if [ -s notes.md ]; then
+                    args+=(--notes-file notes.md)
+                  else
+                    echo "::warning::No CHANGELOG.md section for ${version}; generating notes from commits."
+                    args+=(--generate-notes)
+                  fi
+
+                  case "$version" in
+                    *-*) args+=(--prerelease) ;;
+                    *) args+=(--latest) ;;
+                  esac
+
+                  # The tarball holds everything the package ships (ESM, CJS, shared chunks, typings).
+                  # Those files are not usable one by one - the entry points import the chunks.
+                  tarball="$(npm pack --ignore-scripts --silent)"
+
+                  gh release create "$GITHUB_REF_NAME" dist/mq.js dist/mq.min.js "$tarball" "${args[@]}"
