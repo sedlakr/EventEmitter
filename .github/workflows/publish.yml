@@ -1,0 +1,71 @@
+name: Publish
+
+# Publishes to npm when a version tag is pushed: `git tag v2.0.1 && git push origin v2.0.1`.
+#
+# Authentication is npm trusted publishing (OIDC): the trusted publisher configured on
+# npmjs.com for this repository and this exact workflow filename, so there is no NPM_TOKEN
+# to create or rotate. Keep the file name `publish.yml` in step with that configuration.
+
+on:
+    push:
+        tags: ["v*"]
+
+permissions:
+    contents: read
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+
+        permissions:
+            contents: read
+            # Lets the job request the OIDC token npm exchanges for publish rights.
+            id-token: write
+
+        steps:
+            - uses: actions/checkout@v5
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 24
+                  cache: pnpm
+                  registry-url: https://registry.npmjs.org
+
+            # Trusted publishing needs npm >= 11.5.1 and staged publishing >= 11.15.0, which is
+            # newer than what ships with the Node image.
+            - run: npm install --global npm@latest
+
+            - name: Tag matches package.json
+              run: |
+                  version="$(node -p "require('./package.json').version")"
+                  if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+                    echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
+                    exit 1
+                  fi
+
+            - run: pnpm install --frozen-lockfile
+
+            - run: pnpm run lint
+
+            - run: pnpm run typecheck
+
+            - run: pnpm run format:check
+
+            - run: pnpm test
+
+            - run: pnpm run build
+
+            # `dist` is committed and is what gets published. If a rebuild changes it, the commit
+            # being released does not contain the code it claims to.
+            - name: Committed dist matches the build
+              run: git diff --exit-code -- dist
+
+            # Prereleases must not take the `latest` tag.
+            - name: Publish
+              run: |
+                  version="$(node -p "require('./package.json').version")"
+                  tag=latest
+                  case "$version" in *-*) tag=next ;; esac
+                  npm publish --access public --tag "$tag" --ignore-scripts
